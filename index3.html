@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#100b24">
+  <title>星夜塔罗 · 三张牌</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #100b24;
+      --panel: rgba(32, 23, 57, .78);
+      --gold: #e8ca8a;
+      --gold-bright: #ffe8b2;
+      --muted: #b3a9ca;
+      --purple: #a78bfa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #f6f0ff;
+      background:
+        radial-gradient(ellipse at 50% -10%, rgba(105, 73, 154, .35), transparent 48%),
+        radial-gradient(circle at 10% 38%, rgba(115, 88, 159, .1) 1px, transparent 1.5px),
+        radial-gradient(circle at 82% 67%, rgba(255, 231, 180, .23) 1px, transparent 1.5px),
+        radial-gradient(circle at 67% 18%, rgba(255, 255, 255, .42) 1px, transparent 1.5px),
+        linear-gradient(155deg, #17102f 0%, #100b24 48%, #0c091b 100%);
+      background-size: auto, 117px 113px, 151px 139px, 183px 171px, auto;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .3;
+      background-image: radial-gradient(rgba(255,255,255,.55) .7px, transparent .8px);
+      background-size: 73px 81px;
+      mask-image: linear-gradient(to bottom, black, transparent 85%);
+    }
+
+    button { font: inherit; }
+
+    .page {
+      position: relative;
+      width: min(100% - 32px, 920px);
+      margin: 0 auto;
+      padding: 38px 0 56px;
+    }
+
+    header { text-align: center; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before, .eyebrow::after {
+      content: "";
+      width: 22px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+
+    .eyebrow::after { transform: rotate(180deg); }
+
+    h1 {
+      margin: 13px 0 8px;
+      font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+      font-size: clamp(32px, 8vw, 48px);
+      font-weight: 400;
+      letter-spacing: .16em;
+      text-indent: .16em;
+      color: var(--gold-bright);
+      text-shadow: 0 0 28px rgba(232, 202, 138, .24);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      letter-spacing: .05em;
+    }
+
+    .topic-label {
+      margin: 32px 0 12px;
+      color: #d9d0e8;
+      font-size: 13px;
+    }
+
+    .topics {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topic {
+      min-width: 74px;
+      padding: 10px 18px;
+      border: 1px solid rgba(224, 204, 158, .25);
+      border-radius: 999px;
+      background: rgba(255,255,255,.035);
+      color: #d7cde7;
+      cursor: pointer;
+      transition: .25s ease;
+    }
+
+    .topic:hover { border-color: rgba(232,202,138,.7); color: var(--gold-bright); }
+
+    .topic.active {
+      color: #21172a;
+      border-color: var(--gold);
+      background: linear-gradient(135deg, #f0dba9, #cba968);
+      box-shadow: 0 4px 20px rgba(216, 184, 119, .18);
+    }
+
+    .hint {
+      margin: 22px 0 0;
+      color: #a99fbe;
+      font-size: 13px;
+    }
+
+    .spread {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(12px, 4vw, 30px);
+      max-width: 690px;
+      margin: 30px auto 0;
+    }
+
+    .slot { text-align: center; }
+
+    .position {
+      margin-bottom: 12px;
+      color: var(--gold);
+      font-family: "Songti SC", "STSong", serif;
+      font-size: 14px;
+      letter-spacing: .12em;
+    }
+
+    .position small {
+      display: block;
+      margin-top: 4px;
+      color: #9f95b2;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: .08em;
+    }
+
+    .card-scene {
+      width: 100%;
+      aspect-ratio: 2 / 3.08;
+      perspective: 1000px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform .85s cubic-bezier(.2,.75,.25,1);
+    }
+
+    .card.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 13px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .card-back {
+      border: 1px solid rgba(232, 202, 138, .78);
+      background:
+        radial-gradient(circle at center, rgba(139, 105, 190, .24), transparent 55%),
+        linear-gradient(145deg, #30214e, #19112f 65%, #25183e);
+      box-shadow: 0 14px 35px rgba(0,0,0,.32), inset 0 0 0 5px rgba(232,202,138,.07), inset 0 0 0 6px rgba(232,202,138,.2);
+    }
+
+    .card-back::before, .card-back::after {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(232,202,138,.3);
+      border-radius: 8px;
+    }
+
+    .card-back::after {
+      inset: 20px;
+      border-color: rgba(232,202,138,.13);
+    }
+
+    .back-mark {
+      display: grid;
+      width: 54%;
+      aspect-ratio: 1;
+      place-items: center;
+      border: 1px solid rgba(232,202,138,.52);
+      border-radius: 50%;
+      color: var(--gold-bright);
+      font-size: clamp(28px, 8vw, 54px);
+      text-shadow: 0 0 20px rgba(232,202,138,.5);
+    }
+
+    .back-mark::before {
+      content: "✦";
+      position: absolute;
+      color: rgba(232,202,138,.68);
+      font-size: 12px;
+      transform: translateY(-175%);
+    }
+
+    .card-front {
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      transform: rotateY(180deg);
+      border: 1px solid rgba(232,202,138,.8);
+      color: #30213e;
+      background:
+        radial-gradient(ellipse at 50% 32%, rgba(255,255,255,.55), transparent 45%),
+        linear-gradient(145deg, #f0dfb7, #d6bd8d 65%, #c5a874);
+      box-shadow: 0 14px 35px rgba(0,0,0,.34), inset 0 0 0 5px rgba(255,255,255,.17);
+    }
+
+    .card-front::before {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border: 1px solid rgba(71,48,73,.3);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    .card-number {
+      position: absolute;
+      top: 17px;
+      font-family: Georgia, serif;
+      font-size: 11px;
+      letter-spacing: .18em;
+      color: rgba(48,33,62,.68);
+    }
+
+    .card-icon {
+      margin-top: 10px;
+      font-size: clamp(35px, 10vw, 67px);
+      filter: drop-shadow(0 4px 4px rgba(64,42,68,.18));
+    }
+
+    .card-name {
+      font-family: "Songti SC", "STSong", serif;
+      font-size: clamp(14px, 3.6vw, 20px);
+      font-weight: 600;
+      letter-spacing: .08em;
+    }
+
+    .orientation {
+      padding: 3px 9px;
+      border: 1px solid rgba(68,46,72,.33);
+      border-radius: 99px;
+      font-size: 10px;
+      color: #58425f;
+    }
+
+    .card-scene.reversed .card.flipped { transform: rotateY(180deg) rotate(180deg); }
+
+    .reading {
+      max-width: 690px;
+      margin: 20px auto 0;
+      padding: 0 2px;
+      text-align: left;
+    }
+
+    .reading-item {
+      min-height: 48px;
+      margin: 10px 0;
+      padding: 12px 14px;
+      border: 1px solid rgba(224,204,158,.12);
+      border-radius: 12px;
+      background: rgba(255,255,255,.035);
+      color: #d8d0e4;
+      font-size: 13px;
+      line-height: 1.75;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .45s ease, transform .45s ease;
+    }
+
+    .reading-item.visible { opacity: 1; transform: translateY(0); }
+
+    .reading-item strong {
+      margin-right: 7px;
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    .advice {
+      max-width: 690px;
+      margin: 20px auto 0;
+      padding: 19px 20px;
+      border: 1px solid rgba(232,202,138,.32);
+      border-radius: 15px;
+      background: linear-gradient(135deg, rgba(116,84,153,.2), rgba(232,202,138,.07));
+      text-align: center;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: .5s ease;
+    }
+
+    .advice.visible { opacity: 1; transform: translateY(0); }
+
+    .advice-title {
+      margin-bottom: 8px;
+      color: var(--gold);
+      font-family: "Songti SC", "STSong", serif;
+      font-size: 14px;
+      letter-spacing: .12em;
+    }
+
+    .advice-text {
+      margin: 0;
+      color: #f0eafa;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 25px;
+    }
+
+    .action {
+      min-width: 130px;
+      padding: 12px 22px;
+      border: 1px solid rgba(232,202,138,.55);
+      border-radius: 999px;
+      color: var(--gold-bright);
+      background: rgba(232,202,138,.08);
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .action.primary {
+      color: #241a2b;
+      background: linear-gradient(135deg, #f0dba9, #cba968);
+      border-color: transparent;
+      font-weight: 600;
+      box-shadow: 0 5px 20px rgba(216,184,119,.15);
+    }
+
+    .action:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .action:active { transform: translateY(0); }
+    .action:disabled { opacity: .4; cursor: default; transform: none; }
+
+    .footnote {
+      margin: 19px 0 0;
+      color: #817792;
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 480px) {
+      .page { width: min(100% - 24px, 920px); padding-top: 29px; }
+      .topic { min-width: 68px; padding: 9px 14px; }
+      .spread { gap: 10px; margin-top: 25px; }
+      .position { font-size: 13px; }
+      .reading-item { padding: 10px 12px; font-size: 12px; }
+      .action { min-width: 120px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="eyebrow">A QUIET MOMENT FOR YOU</div>
+      <h1>星夜塔罗</h1>
+      <p class="subtitle">给自己一点时间，看看眼下的心情和方向</p>
+    </header>
+
+    <section aria-label="选择占卜主题">
+      <p class="topic-label">今天想聊聊什么？</p>
+      <div class="topics">
+        <button class="topic active" data-topic="爱情" type="button">♡ 爱情</button>
+        <button class="topic" data-topic="事业" type="button">✧ 事业</button>
+        <button class="topic" data-topic="财运" type="button">◇ 财运</button>
+        <button class="topic" data-topic="今日运势" type="button">☼ 今日运势</button>
+      </div>
+    </section>
+
+    <p class="hint" id="hint">选好主题后，点击「洗牌并抽牌」</p>
+
+    <section class="spread" aria-label="过去、现在、未来三张牌">
+      <div class="slot">
+        <div class="position">过去<small>已经发生的事</small></div>
+        <div class="card-scene" data-index="0" role="button" tabindex="0" aria-label="过去的牌，点击翻开">
+          <div class="card">
+            <div class="card-face card-back"><div class="back-mark">✦</div></div>
+            <div class="card-face card-front">
+              <span class="card-number"></span><span class="card-icon"></span>
+              <span class="card-name"></span><span class="orientation"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slot">
+        <div class="position">现在<small>你正面对的事</small></div>
+        <div class="card-scene" data-index="1" role="button" tabindex="0" aria-label="现在的牌，点击翻开">
+          <div class="card">
+            <div class="card-face card-back"><div class="back-mark">✦</div></div>
+            <div class="card-face card-front">
+              <span class="card-number"></span><span class="card-icon"></span>
+              <span class="card-name"></span><span class="orientation"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slot">
+        <div class="position">未来<small>接下来可以留意</small></div>
+        <div class="card-scene" data-index="2" role="button" tabindex="0" aria-label="未来的牌，点击翻开">
+          <div class="card">
+            <div class="card-face card-back"><div class="back-mark">✦</div></div>
+            <div class="card-face card-front">
+              <span class="card-number"></span><span class="card-icon"></span>
+              <span class="card-name"></span><span class="orientation"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reading" id="reading" aria-live="polite"></section>
+    <section class="advice" id="advice">
+      <div class="advice-title">给你的一句话</div>
+      <p class="advice-text" id="adviceText"></p>
+    </section>
+
+    <div class="actions">
+      <button class="action primary" id="drawButton" type="button">洗牌并抽牌</button>
+      <button class="action" id="resetButton" type="button">重新开始</button>
+    </div>
+
+    <p class="footnote">把它当作一次整理心情的小提示，真正的选择始终在你手里。</p>
+  </main>
+
+  <script>
+    const cards = [
+      { name: "愚者", icon: "🧳", up: "你愿意迈出新一步，先试试看往往比一直犹豫更有收获。", rev: "你可能有点急着往前冲，先看清脚下再出发会更稳。" },
+      { name: "魔术师", icon: "🪄", up: "你手上已经有能用的条件，主动开口、动手去做就能打开局面。", rev: "想法不少但容易分散，先挑最重要的一件事做完。" },
+      { name: "女祭司", icon: "🌙", up: "先安静听听自己的真实想法，答案可能比别人的意见更清楚。", rev: "别把猜测当事实，有疑问就直接问清楚。" },
+      { name: "皇后", icon: "🌿", up: "给关系和生活多一点耐心与照顾，踏实经营会慢慢有回报。", rev: "你可能把太多心力给了别人，记得也照顾自己的需要。" },
+      { name: "皇帝", icon: "🛡️", up: "把边界和计划说清楚，稳稳做决定会让事情更有着落。", rev: "别因为想掌控一切而把自己绷得太紧，留一点商量的空间。" },
+      { name: "教皇", icon: "📖", up: "找个靠谱的人聊聊，借鉴成熟的方法能少走一些弯路。", rev: "旧办法未必适合现在，想想有没有更适合自己的做法。" },
+      { name: "恋人", icon: "💞", up: "真诚沟通、按自己的心意选择，关系会更明朗。", rev: "你们可能没把话说到一处，先弄清彼此真正想要什么。" },
+      { name: "战车", icon: "🏁", up: "方向已经有了，稳住节奏往前走，别让外界的声音带偏你。", rev: "进展不顺时先别硬推，停下来调整方向会更省力。" },
+      { name: "力量", icon: "🦁", up: "温和但坚定地坚持下去，你比自己想的更有韧劲。", rev: "累了就歇一歇，不必用逞强证明自己做得到。" },
+      { name: "隐士", icon: "🏮", up: "给自己一点独处和思考的时间，想明白了再回应也不迟。", rev: "别一个人闷着太久，找信任的人说说会轻松些。" },
+      { name: "命运之轮", icon: "🎡", up: "事情正在变化，留意新机会，顺势调整比死守原计划更合适。", rev: "眼下可能有些反复，先把能掌握的小事做好。" },
+      { name: "正义", icon: "⚖️", up: "把事实和得失摆出来看，公平地对待自己也对待别人。", rev: "别急着下结论，信息还不完整时可以再核实一下。" },
+      { name: "倒吊人", icon: "🪷", up: "暂时换个角度看问题，慢一点反而能发现新的办法。", rev: "你可能等得太久了，给自己设个期限再做决定。" },
+      { name: "死神", icon: "🍂", up: "一个阶段正在结束，放下不再适合的东西才能给新生活腾位置。", rev: "你也许舍不得改变，但一直拖着只会让自己更累。" },
+      { name: "节制", icon: "🫧", up: "把节奏放平，找到适合自己的分寸，事情会慢慢顺起来。", rev: "最近可能有点失衡，先调整作息和安排，再处理难题。" },
+      { name: "恶魔", icon: "🔗", up: "看看是什么让你放不下，认清自己的选择就能一点点拿回主动。", rev: "你正在摆脱让自己不舒服的习惯或关系，继续守住边界。" },
+      { name: "高塔", icon: "⚡", up: "原来的安排可能需要改变，先处理眼前最实际的问题。", rev: "你已经感觉到哪里不对，别再假装没看见，早点调整更轻松。" },
+      { name: "星星", icon: "⭐", up: "事情有慢慢变好的空间，给自己一点希望，也给计划一点时间。", rev: "信心暂时不足很正常，先完成一个小目标找回手感。" },
+      { name: "月亮", icon: "🌘", up: "现在有些事还看不清，别被担心带着走，等信息更多再判断。", rev: "迷雾正在散开，把事实问清楚，你会比之前更踏实。" },
+      { name: "太阳", icon: "☀️", up: "坦率表达、积极行动，开心和进展都更容易来到你身边。", rev: "好事可能来得慢一点，别因为一时不顺就否定全部努力。" },
+      { name: "审判", icon: "📯", up: "是时候认真面对这个问题了，做出选择后就给自己一个新开始。", rev: "别总拿过去责怪自己，先处理眼前能改变的部分。" },
+      { name: "世界", icon: "🌍", up: "一件事正在走向圆满，记得肯定自己的付出，也可以准备下一步。", rev: "离完成只差一点耐心，收好尾、补上细节就能安心往前走。" }
+    ];
+
+    const topicIntros = {
+      "爱情": "关于感情，",
+      "事业": "关于工作，",
+      "财运": "关于金钱，",
+      "今日运势": "关于今天，"
+    };
+
+    const topicAdvice = {
+      "爱情": "聊聊你的感受和需要，别只靠猜；舒服的关系需要两个人一起用心。",
+      "事业": "先把最重要的一步做好，遇到不确定的地方就问清楚，再决定下一步。",
+      "财运": "先看清自己的实际情况，重要花费多想一会儿，稳稳安排就好。",
+      "今日运势": "不用一下子解决所有事，照顾好自己，先做眼前最重要的一件。"
+    };
+
+    const positions = ["过去", "现在", "未来"];
+    const drawButton = document.getElementById("drawButton");
+    const resetButton = document.getElementById("resetButton");
+    const hint = document.getElementById("hint");
+    const reading = document.getElementById("reading");
+    const advice = document.getElementById("advice");
+    const adviceText = document.getElementById("adviceText");
+    const scenes = [...document.querySelectorAll(".card-scene")];
+    let selectedTopic = "爱情";
+    let currentDraw = [];
+    let audioContext;
+
+    function getAudioContext() {
+      if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioContext = new AudioContextClass();
+      }
+      if (audioContext?.state === "suspended") audioContext.resume();
+      return audioContext;
+    }
+
+    function tone(frequency, start, duration, type = "sine", volume = .07, endFrequency = frequency) {
+      const context = getAudioContext();
+      if (!context) return;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), start + duration);
+      gain.gain.setValueAtTime(.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + .012);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration + .02);
+    }
+
+    function shuffleSound() {
+      const context = getAudioContext();
+      if (!context) return;
+      const now = context.currentTime;
+      for (let i = 0; i < 7; i++) {
+        const start = now + i * .075;
+        tone(420 + Math.random() * 220, start, .055, "triangle", .025, 240 + Math.random() * 160);
+      }
+      tone(660, now + .57, .16, "sine", .035, 880);
+    }
+
+    function flipSound() {
+      const context = getAudioContext();
+      if (!context) return;
+      const now = context.currentTime;
+      tone(520, now, .09, "triangle", .04, 290);
+      tone(780, now + .055, .14, "sine", .035, 1040);
+    }
+
+    function chooseThree() {
+      const deck = [...cards];
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck.slice(0, 3).map(card => ({
+        ...card,
+        reversed: Math.random() < .5
+      }));
+    }
+
+    function fillCard(scene, card) {
+      scene.classList.remove("reversed");
+      scene.querySelector(".card-number").textContent = String(cards.indexOf(card) + 1).padStart(2, "0");
+      scene.querySelector(".card-icon").textContent = card.icon;
+      scene.querySelector(".card-name").textContent = card.name;
+      scene.querySelector(".orientation").textContent = card.reversed ? "逆位" : "正位";
+      if (card.reversed) scene.classList.add("reversed");
+      scene.querySelector(".card").classList.remove("flipped");
+      scene.setAttribute("aria-label", `${positions[Number(scene.dataset.index)]}的牌，点击翻开`);
+    }
+
+    function revealCard(index) {
+      const scene = scenes[index];
+      if (!currentDraw[index] || scene.querySelector(".card").classList.contains("flipped")) return;
+      scene.querySelector(".card").classList.add("flipped");
+      flipSound();
+      const item = document.getElementById(`meaning-${index}`);
+      if (item) {
+        window.setTimeout(() => item.classList.add("visible"), 250);
+      }
+      if (index === 2) {
+        window.setTimeout(() => advice.classList.add("visible"), 520);
+      }
+    }
+
+    function startDraw() {
+      shuffleSound();
+      currentDraw = chooseThree();
+      reading.innerHTML = "";
+      advice.classList.remove("visible");
+      adviceText.textContent = "";
+      currentDraw.forEach((card, index) => {
+        fillCard(scenes[index], card);
+        const meaning = card.reversed ? card.rev : card.up;
+        const item = document.createElement("div");
+        item.className = "reading-item";
+        item.id = `meaning-${index}`;
+        item.innerHTML = `<strong>${positions[index]} · ${card.name}（${card.reversed ? "逆位" : "正位"}）</strong>${topicIntros[selectedTopic]}${meaning}`;
+        reading.appendChild(item);
+      });
+      adviceText.textContent = topicAdvice[selectedTopic];
+      hint.textContent = "点击每张牌翻开，看看它想提醒你什么";
+      drawButton.textContent = "再抽一次";
+      scenes.forEach((scene, index) => {
+        window.setTimeout(() => revealCard(index), 480 + index * 740);
+      });
+    }
+
+    function resetReading() {
+      currentDraw = [];
+      reading.innerHTML = "";
+      advice.classList.remove("visible");
+      adviceText.textContent = "";
+      scenes.forEach(scene => {
+        scene.querySelector(".card").classList.remove("flipped");
+        scene.classList.remove("reversed");
+        scene.querySelector(".card-number").textContent = "";
+        scene.querySelector(".card-icon").textContent = "";
+        scene.querySelector(".card-name").textContent = "";
+        scene.querySelector(".orientation").textContent = "";
+      });
+      hint.textContent = "选好主题后，点击「洗牌并抽牌」";
+      drawButton.textContent = "洗牌并抽牌";
+    }
+
+    document.querySelectorAll(".topic").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".topic").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+        selectedTopic = button.dataset.topic;
+        if (currentDraw.length) {
+          currentDraw.forEach((card, index) => {
+            const item = document.getElementById(`meaning-${index}`);
+            if (item) item.innerHTML = `<strong>${positions[index]} · ${card.name}（${card.reversed ? "逆位" : "正位"}）</strong>${topicIntros[selectedTopic]}${card.reversed ? card.rev : card.up}`;
+          });
+          adviceText.textContent = topicAdvice[selectedTopic];
+        }
+      });
+    });
+
+    scenes.forEach((scene, index) => {
+      scene.addEventListener("click", () => revealCard(index));
+      scene.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          revealCard(index);
+        }
+      });
+    });
+
+    drawButton.addEventListener("click", startDraw);
+    resetButton.addEventListener("click", resetReading);
+  </script>
+</body>
+</html>
